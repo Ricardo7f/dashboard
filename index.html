@@ -1,0 +1,1594 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Sistema Hierárquico de Pastas</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f5f5f5;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1500px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 5px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        .header .subtitle {
+            opacity: 0.8;
+            font-size: 14px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            padding: 20px;
+            background: #f8f9fa;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 5px;
+            padding: 15px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .stat-card h3 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-size: 14px;
+            text-transform: uppercase;
+        }
+
+        .stat-number {
+            font-size: 28px;
+            font-weight: bold;
+            color: #3498db;
+            margin-bottom: 5px;
+        }
+
+        .stat-badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-top: 10px;
+        }
+
+        .badge {
+            padding: 3px 8px;
+            border-radius: 3px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .badge-danger { background: #ff6b6b; color: white; }
+        .badge-warning { background: #ffa726; color: white; }
+        .badge-info { background: #42a5f5; color: white; }
+        .badge-success { background: #66bb6a; color: white; }
+
+        .motivos-painel {
+            background: white;
+            border-radius: 5px;
+            padding: 15px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .motivos-painel h3 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            font-size: 14px;
+            text-transform: uppercase;
+            text-align: center;
+        }
+
+        .motivos-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            flex: 1;
+            overflow-y: auto;
+            max-height: 180px;
+            padding-right: 5px;
+        }
+
+        .motivo-card {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 5px;
+            padding: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .motivo-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 3px 6px rgba(0,0,0,0.1);
+            border-color: #9c27b0;
+            background: #f9f0ff;
+        }
+
+        .motivo-card.ativo {
+            border-color: #9c27b0;
+            background: #f3e5f5;
+        }
+
+        .motivo-card.sem-motivos {
+            cursor: default;
+            opacity: 0.6;
+            justify-content: center;
+            text-align: center;
+        }
+
+        .motivo-card.sem-motivos:hover {
+            transform: none;
+            box-shadow: none;
+            border-color: #e0e0e0;
+            background: white;
+        }
+
+        .motivo-descricao {
+            color: #333;
+            font-size: 13px;
+            font-weight: 500;
+            flex: 1;
+            word-break: break-word;
+            white-space: normal;
+            line-height: 1.4;
+        }
+
+        .motivo-total {
+            font-size: 22px;
+            font-weight: bold;
+            color: #9c27b0;
+            margin-left: 15px;
+            min-width: 40px;
+            text-align: right;
+        }
+
+        .motivos-info {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid #eee;
+            font-size: 11px;
+            color: #6c757d;
+            text-align: center;
+        }
+
+        .motivos-actions {
+            display: flex;
+            gap: 5px;
+            margin-top: 10px;
+        }
+
+        .motivos-actions .btn {
+            padding: 4px 8px;
+            font-size: 11px;
+            flex: 1;
+        }
+
+        .btn-motivo {
+            background: #9c27b0;
+            color: white;
+        }
+
+        .btn-motivo:hover {
+            background: #7b1fa2;
+        }
+
+        .servicos-painel {
+            background: white;
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+            margin-bottom: 15px;
+        }
+
+        .servicos-painel h3 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            font-size: 16px;
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .servicos-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+            padding: 5px;
+        }
+
+        .servico-card {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            padding: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .servico-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            border-color: #3498db;
+        }
+
+        .servico-card.ativo {
+            border-color: #3498db;
+            background: #e3f2fd;
+        }
+
+        .servico-codigo {
+            font-weight: bold;
+            color: #2c3e50;
+            font-size: 14px;
+            margin-bottom: 5px;
+        }
+
+        .servico-descricao {
+            color: #5a5a5a;
+            font-size: 12px;
+            margin-bottom: 8px;
+            line-height: 1.3;
+            word-break: break-word;
+            white-space: normal;
+        }
+
+        .servico-total {
+            font-size: 24px;
+            font-weight: bold;
+            color: #2c3e50;
+            text-align: center;
+            margin: 8px 0;
+        }
+
+        .servico-badges {
+            display: flex;
+            justify-content: space-between;
+            gap: 5px;
+        }
+
+        .servico-badge {
+            flex: 1;
+            text-align: center;
+            padding: 4px 6px;
+            border-radius: 3px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .servico-badge.pendente {
+            background: #fff3cd;
+            color: #e67e22;
+        }
+
+        .servico-badge.programado {
+            background: #d1ecf1;
+            color: #3498db;
+        }
+
+        .servico-badge.postergada {
+            background: #f8d7da;
+            color: #e74c3c;
+        }
+
+        .servicos-painel-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid #eee;
+        }
+
+        .servicos-painel-actions .btn {
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+
+        .controls {
+            background: white;
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .filter-group label {
+            font-weight: 500;
+            color: #2c3e50;
+            font-size: 14px;
+        }
+
+        select, input[type="checkbox"], input[type="text"] {
+            padding: 5px 8px;
+            border: 1px solid #ddd;
+            border-radius: 3px;
+            font-size: 13px;
+        }
+
+        select {
+            min-width: 150px;
+        }
+
+        .busca-input {
+            min-width: 200px;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 8px 15px;
+            border: none;
+            border-radius: 3px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 13px;
+        }
+
+        .btn-primary {
+            background: #3498db;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #2980b9;
+        }
+
+        .btn-success {
+            background: #27ae60;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #219653;
+        }
+
+        .btn-info {
+            background: #17a2b8;
+            color: white;
+        }
+
+        .btn-info:hover {
+            background: #138496;
+        }
+
+        .btn-warning {
+            background: #ffc107;
+            color: #212529;
+        }
+
+        .btn-warning:hover {
+            background: #e0a800;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .btn-locais {
+            background: #9c27b0;
+            color: white;
+        }
+
+        .btn-locais:hover {
+            background: #7b1fa2;
+        }
+
+        .btn-mover {
+            padding: 6px 12px;
+            background: #ff9800;
+            color: white;
+            border: none;
+            border-radius: 3px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .btn-mover:hover {
+            background: #f57c00;
+        }
+
+        .btn-detalhes {
+            padding: 2px 6px;
+            background: #6c757d;
+            color: white;
+            border: none;
+            border-radius: 3px;
+            font-size: 10px;
+            cursor: pointer;
+            margin-left: 5px;
+            transition: all 0.3s;
+        }
+
+        .btn-detalhes:hover {
+            background: #5a6268;
+        }
+
+        .btn-detalhes.ativo {
+            background: #3498db;
+            transform: rotate(180deg);
+        }
+
+        .table-container {
+            padding: 15px;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        th {
+            background: #34495e;
+            color: white;
+            padding: 10px;
+            text-align: left;
+            position: sticky;
+            top: 0;
+            font-weight: 600;
+            font-size: 13px;
+        }
+
+        td {
+            padding: 8px 10px;
+            border-bottom: 1px solid #eee;
+            font-size: 13px;
+        }
+
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        .concluido {
+            opacity: 0.6;
+            background: #f8f9fa;
+        }
+
+        .concluido td {
+            text-decoration: line-through;
+            color: #95a5a6;
+        }
+
+        .status-atrasado { color: #e74c3c; font-weight: bold; }
+        .status-vence-hoje { color: #e67e22; font-weight: bold; }
+        .status-vence-1-dia { color: #3498db; font-weight: bold; }
+        .status-no-prazo { color: #27ae60; font-weight: bold; }
+
+        .situacao-pendente {
+            color: #e67e22;
+            font-weight: bold;
+            background: #fff3cd;
+            padding: 4px 8px;
+            border-radius: 3px;
+        }
+        .situacao-programado {
+            color: #3498db;
+            font-weight: bold;
+            background: #d1ecf1;
+            padding: 4px 8px;
+            border-radius: 3px;
+        }
+        .situacao-postergada {
+            color: #e74c3c;
+            font-weight: bold;
+            background: #f8d7da;
+            padding: 4px 8px;
+            border-radius: 3px;
+        }
+
+        .motivo-cell {
+            max-width: 250px;
+            min-width: 200px;
+            word-break: break-word;
+            white-space: normal;
+            line-height: 1.3;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 500px;
+            overflow: hidden;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+        }
+
+        .modal-content.large {
+            max-width: 800px;
+        }
+
+        .modal-header {
+            background: #2c3e50;
+            color: white;
+            padding: 15px 20px;
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .modal-input {
+            width: 100%;
+            padding: 10px;
+            margin: 15px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .modal-buttons {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            padding: 15px;
+            background: #f8f9fa;
+        }
+
+        .btn-modal {
+            padding: 8px 15px;
+            border: none;
+            border-radius: 4px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .btn-cancelar {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-cancelar:hover {
+            background: #5a6268;
+        }
+
+        .btn-confirmar {
+            background: #27ae60;
+            color: white;
+        }
+
+        .btn-confirmar:hover {
+            background: #219653;
+        }
+
+        /* Navegador de pastas hierárquico */
+        .navegacao-pastas {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            border: 1px solid #dee2e6;
+        }
+
+        .navegacao-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .breadcrumb {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+
+        .breadcrumb-item {
+            color: #3498db;
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 3px;
+            transition: all 0.3s;
+            font-size: 13px;
+        }
+
+        .breadcrumb-item:hover {
+            background: #e3f2fd;
+        }
+
+        .breadcrumb-item.ativo {
+            background: #3498db;
+            color: white;
+            cursor: default;
+        }
+
+        .breadcrumb-separator {
+            color: #6c757d;
+        }
+
+        .pastas-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .pasta-item {
+            background: white;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            padding: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .pasta-item:hover {
+            background: #e3f2fd;
+            border-color: #3498db;
+            transform: translateY(-2px);
+        }
+
+        .pasta-icon {
+            font-size: 24px;
+        }
+
+        .pasta-info {
+            flex: 1;
+        }
+
+        .pasta-nome {
+            font-weight: 600;
+            color: #2c3e50;
+            font-size: 14px;
+        }
+
+        .pasta-qtd {
+            color: #6c757d;
+            font-size: 12px;
+        }
+
+        .modal-large {
+            max-width: 1200px;
+            max-height: 80vh;
+        }
+
+        .modal-body {
+            padding: 20px;
+            overflow-y: auto;
+            max-height: calc(80vh - 60px);
+        }
+
+        @media (max-width: 768px) {
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .servicos-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .motivos-grid {
+                max-height: 150px;
+            }
+
+            .filters {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .modal-content {
+                width: 95%;
+                max-height: 90vh;
+            }
+
+            .btn-detalhes {
+                padding: 1px 4px;
+                font-size: 9px;
+            }
+
+            .busca-input {
+                min-width: 100%;
+            }
+            
+            .motivo-cell {
+                max-width: 150px;
+                min-width: 120px;
+            }
+
+            .pastas-list {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📁 DASHBOARD - SISTEMA HIERÁRQUICO DE PASTAS</h1>
+            <div class="subtitle">Navegação hierárquica com pastas dentro de pastas</div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <h3>Visão Geral</h3>
+                <div class="stat-number" id="totalOS">1267</div>
+                <div class="stat-label">Total de OSs</div>
+                <div class="stat-badges">
+                    <span class="badge badge-danger" id="countAtrasado">Atrasado: 1013</span>
+                    <span class="badge badge-warning" id="countVenceHoje">Vence hoje: 8</span>
+                    <span class="badge badge-info" id="countVenceAmanha">Vence amanhã: 203</span>
+                    <span class="badge badge-success" id="countNoPrazo">No prazo: 43</span>
+                </div>
+            </div>
+
+            <div class="motivos-painel">
+                <h3>Motivos de Não Execução</h3>
+                <div class="motivos-grid" id="motivosGrid">
+                    
+            <div class="motivo-card" data-motivo="Endereço não localizado" onclick="filtrarPorMotivo('Endereço não localizado')">
+                <div class="motivo-descricao">Endereço não localizado</div>
+                <div class="motivo-total">94</div>
+            </div>
+            
+            <div class="motivo-card" data-motivo="Sem abastecimento no momento" onclick="filtrarPorMotivo('Sem abastecimento no momento')">
+                <div class="motivo-descricao">Sem abastecimento no momento</div>
+                <div class="motivo-total">25</div>
+            </div>
+            
+            <div class="motivo-card" data-motivo="Portão fechado" onclick="filtrarPorMotivo('Portão fechado')">
+                <div class="motivo-descricao">Portão fechado</div>
+                <div class="motivo-total">17</div>
+            </div>
+            
+            <div class="motivo-card" data-motivo="Postergar - Necessita Escavação" onclick="filtrarPorMotivo('Postergar - Necessita Escavação')">
+                <div class="motivo-descricao">Postergar - Necessita Escavação</div>
+                <div class="motivo-total">13</div>
+            </div>
+            
+            <div class="motivo-card" data-motivo="Responsável não estava no local" onclick="filtrarPorMotivo('Responsável não estava no local')">
+                <div class="motivo-descricao">Responsável não estava no local</div>
+                <div class="motivo-total">11</div>
+            </div>
+            
+            <div class="motivo-card" data-motivo="Falta de Material" onclick="filtrarPorMotivo('Falta de Material')">
+                <div class="motivo-descricao">Falta de Material</div>
+                <div class="motivo-total">10</div>
+            </div>
+            
+                </div>
+                <div class="motivos-info" id="infoMotivos">
+                    Clique em um motivo para filtrar
+                </div>
+                <div class="motivos-actions">
+                    <button class="btn btn-motivo" onclick="filtrarTodosMotivos()">
+                        Limpar Filtro
+                    </button>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <h3>Situação das O.S</h3>
+                <div style="margin-top: 8px;">
+                    <div style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 2px solid #fff3cd;">
+                        <span style="color: #e67e22; font-weight: bold;">PENDENTE</span>
+                        <span style="font-size: 20px; font-weight: bold; color: #e67e22;" id="countPendente">1054</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 2px solid #d1ecf1;">
+                        <span style="color: #3498db; font-weight: bold;">PROGRAMADO</span>
+                        <span style="font-size: 20px; font-weight: bold; color: #3498db;" id="countProgramado">34</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; padding: 8px 0;">
+                        <span style="color: #e74c3c; font-weight: bold;">POSTERGADA</span>
+                        <span style="font-size: 20px; font-weight: bold; color: #e74c3c;" id="countPostergada">179</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <h3>Top Cidades</h3>
+                <div style="margin-top: 8px;" id="topCidadesLista"><div style="display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #eee; font-size: 12px;"><span>LAGARTO</span><span style="font-weight: bold;">342</span></div><div style="display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #eee; font-size: 12px;"><span>TOBIAS BARRETO</span><span style="font-weight: bold;">222</span></div><div style="display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #eee; font-size: 12px;"><span>ESTANCIA</span><span style="font-weight: bold;">215</span></div><div style="display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #eee; font-size: 12px;"><span>ITABAIANA</span><span style="font-weight: bold;">146</span></div><div style="display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #eee; font-size: 12px;"><span>ITABAIANINHA</span><span style="font-weight: bold;">87</span></div>
+                </div>
+                <div style="margin-top: 8px; color: #7f8c8d; font-size: 11px;" id="totalCidades">
+                    Total de cidades: 22
+                </div>
+            </div>
+        </div>
+
+        <div class="servicos-painel">
+            <h3>
+                <span>📊 Serviços</span>
+                <span style="font-size: 14px; color: #6c757d;" id="contadorServicos">(14 serviços encontrados)</span>
+            </h3>
+            <div class="servicos-grid" id="servicosGrid">
+                
+            <div class="servico-card" data-servico="511602" onclick="filtrarPorServico('511602')">
+                <div class="servico-codigo">511602</div>
+                <div class="servico-descricao">VERIFICAÇÃO DE CONSUMO ZERO</div>
+                <div class="servico-total">290</div>
+                <div class="servico-badges">
+                    <span class="servico-badge pendente">234</span>
+                    <span class="servico-badge programado">5</span>
+                    <span class="servico-badge postergada">51</span>
+                </div>
+            </div>
+            
+            <div class="servico-card" data-servico="511703" onclick="filtrarPorServico('511703')">
+                <div class="servico-codigo">511703</div>
+                <div class="servico-descricao">FISCALIZAÇÃO DE LIGAÇÃO DE ÁGUA - INATIVA</div>
+                <div class="servico-total">173</div>
+                <div class="servico-badges">
+                    <span class="servico-badge pendente">139</span>
+                    <span class="servico-badge programado">0</span>
+                    <span class="servico-badge postergada">34</span>
+                </div>
+            </div>
+            
+            <div class="servico-card" data-servico="511714" onclick="filtrarPorServico('511714')">
+                <div class="servico-codigo">511714</div>
+                <div class="servico-descricao">FISCALIZAÇÃO DE LIGAÇÃO DE ÁGUA - SUSPENSA CAVALETE</div>
+                <div class="servico-total">92</div>
+                <div class="servico-badges">
+                    <span class="servico-badge pendente">90</span>
+                    <span class="servico-badge programado">0</span>
+                    <span class="servico-badge postergada">2</span>
+                </div>
+            </div>
+            
+            <div class="servico-card" data-servico="511908" onclick="filtrarPorServico('511908')">
+                <div class="servico-codigo">511908</div>
+                <div class="servico-descricao">CORREÇÃO DE HIDRÔMETRO INVERTIDO</div>
+                <div class="servico-total">65</div>
+                <div class="servico-badges">
+                    <span class="servico-badge pendente">54</span>
+                    <span class="servico-badge programado">0</span>
+                    <span class="servico-badge postergada">11</span>
+                </div>
+            </div>
+            
+            <div class="servico-card" data-servico="511713" onclick="filtrarPorServico('511713')">
+                <div class="servico-codigo">511713</div>
+                <div class="servico-descricao">AUTO DE INFRAÇÃO</div>
+                <div class="servico-total">65</div>
+                <div class="servico-badges">
+                    <span class="servico-badge pendente">65</span>
+                    <span class="servico-badge programado">0</span>
+                    <span class="servico-badge postergada">0</span>
+                </div>
+            </div>
+            
+            <div class="servico-card" data-servico="612512" onclick="filtrarPorServico('612512')">
+                <div class="servico-codigo">612512</div>
+                <div class="servico-descricao">REMANEJAMENTO DE CAVALETE</div>
+                <div class="servico-total">32</div>
+                <div class="servico-badges">
+                    <span class="servico-badge pendente">7</span>
+                    <span class="servico-badge programado">18</span>
+                    <span class="servico-badge postergada">7</span>
+                </div>
+            </div>
+            
+            <div class="servico-card" data-servico="511603" onclick="filtrarPorServico('511603')">
+                <div class="servico-codigo">511603</div>
+                <div class="servico-descricao">VERIFICAÇÃO DE CONSUMO BAIXO</div>
+                <div class="servico-total">23</div>
+                <div class="servico-badges">
+                    <span class="servico-badge pendente">17</span>
+                    <span class="servico-badge programado">0</span>
+                    <span class="servico-badge postergada">6</span>
+                </div>
+            </div>
+            
+            <div class="servico-card" data-servico="511711" onclick="filtrarPorServico('511711')">
+                <div class="servico-codigo">511711</div>
+                <div class="servico-descricao">RETIRADA DE BY PASS</div>
+                <div class="servico-total">19</div>
+                <div class="servico-badges">
+                    <span class="servico-badge pendente">14</span>
+                    <span class="servico-badge programado">0</span>
+                    <span class="servico-badge postergada">5</span>
+                </div>
+            </div>
+            
+            <div class="servico-card" data-servico="611702" onclick="filtrarPorServico('611702')">
+                <div class="servico-codigo">611702</div>
+                <div class="servico-descricao">SONDAGEM NO RAMAL DE ÁGUA - SUSPEITA DE IRREGULARIDADE</div>
+                <div class="servico-total">14</div>
+                <div class="servico-badges">
+                    <span class="servico-badge pendente">14</span>
+                    <span class="servico-badge programado">0</span>
+                    <span class="servico-badge postergada">0</span>
+                </div>
+            </div>
+            
+            <div class="servico-card" data-servico="511719" onclick="filtrarPorServico('511719')">
+                <div class="servico-codigo">511719</div>
+                <div class="servico-descricao">FISCALIZAÇÃO DE LIGAÇÃO DE ÁGUA - AUTODENÚNCIA</div>
+                <div class="servico-total">9</div>
+                <div class="servico-badges">
+                    <span class="servico-badge pendente">8</span>
+                    <span class="servico-badge programado">0</span>
+                    <span class="servico-badge postergada">1</span>
+                </div>
+            </div>
+            
+            <div class="servico-card" data-servico="612704" onclick="filtrarPorServico('612704')">
+                <div class="servico-codigo">612704</div>
+                <div class="servico-descricao">PADRONIZAÇÃO DE CAVALETE</div>
+                <div class="servico-total">4</div>
+                <div class="servico-badges">
+                    <span class="servico-badge pendente">0</span>
+                    <span class="servico-badge programado">4</span>
+                    <span class="servico-badge postergada">0</span>
+                </div>
+            </div>
+            
+            <div class="servico-card" data-servico="612204" onclick="filtrarPorServico('612204')">
+                <div class="servico-codigo">612204</div>
+                <div class="servico-descricao">REMANEJAMENTO DE RAMAL DE ÁGUA</div>
+                <div class="servico-total">2</div>
+                <div class="servico-badges">
+                    <span class="servico-badge pendente">1</span>
+                    <span class="servico-badge programado">0</span>
+                    <span class="servico-badge postergada">1</span>
+                </div>
+            </div>
+            
+            <div class="servico-card" data-servico="511960" onclick="filtrarPorServico('511960')">
+                <div class="servico-codigo">511960</div>
+                <div class="servico-descricao">SUBSTITUIÇAO DE HIDRÔMETRO - FURTO - COM QUEIXA</div>
+                <div class="servico-total">1</div>
+                <div class="servico-badges">
+                    <span class="servico-badge pendente">0</span>
+                    <span class="servico-badge programado">0</span>
+                    <span class="servico-badge postergada">1</span>
+                </div>
+            </div>
+            
+            <div class="servico-card" data-servico="511961" onclick="filtrarPorServico('511961')">
+                <div class="servico-codigo">511961</div>
+                <div class="servico-descricao">SUBSTITUIÇAO DE HIDRÔMETRO - FURTO - SEM QUEIXA</div>
+                <div class="servico-total">1</div>
+                <div class="servico-badges">
+                    <span class="servico-badge pendente">0</span>
+                    <span class="servico-badge programado">0</span>
+                    <span class="servico-badge postergada">1</span>
+                </div>
+            </div>
+            
+            </div>
+            <div class="servicos-painel-actions">
+                <button class="btn btn-secondary" onclick="filtrarTodosServicos()">
+                    Mostrar Todos
+                </button>
+                <button class="btn btn-info" onclick="mostrarServicosModal()">
+                    Ver Detalhes
+                </button>
+                <button class="btn btn-warning" onclick="mostrarModalMotivos()">
+                    Motivos de Não Execução
+                </button>
+            </div>
+        </div>
+
+        <!-- Navegador Hierárquico de Pastas -->
+        <div class="navegacao-pastas">
+            <div class="navegacao-header">
+                <div class="breadcrumb" id="breadcrumb">
+                    <span class="breadcrumb-item ativo" onclick="navegarPara('')">🏠 Raiz</span>
+                </div>
+                <button class="btn btn-locais btn-sm" onclick="abrirModalCriarPasta()">
+                    ➕ Nova Pasta
+                </button>
+            </div>
+            <div class="pastas-list" id="pastasList"></div>
+        </div>
+
+        <div class="controls">
+            <div class="filters">
+                <div class="filter-group">
+                    <label>Status:</label>
+                    <select id="filtroStatus">
+                        <option value="">Todos os status</option>
+                        <option value="atrasado">Atrasado</option>
+                        <option value="vence-hoje">Vence hoje</option>
+                        <option value="vence-1-dia">Vence amanhã</option>
+                        <option value="no-prazo">No prazo</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label>Cidade:</label>
+                    <select id="filtroCidade">
+                        <option value="">Todas as cidades</option>
+                        <option value="ARAUA">ARAUA</option><option value="AREIA BRANCA">AREIA BRANCA</option><option value="BOQUIM">BOQUIM</option><option value="CAMPO DO BRITO">CAMPO DO BRITO</option><option value="CRISTINAPOLIS">CRISTINAPOLIS</option><option value="ESTANCIA">ESTANCIA</option><option value="INDIAROBA">INDIAROBA</option><option value="ITABAIANA">ITABAIANA</option><option value="ITABAIANINHA">ITABAIANINHA</option><option value="ITAPORANGA D'AJUDA">ITAPORANGA D'AJUDA</option><option value="LAGARTO">LAGARTO</option><option value="MACAMBIRA">MACAMBIRA</option><option value="PEDRINHAS">PEDRINHAS</option><option value="POCO VERDE">POCO VERDE</option><option value="RIACHAO DO DANTAS">RIACHAO DO DANTAS</option><option value="SALGADO">SALGADO</option><option value="SANTA LUZIA DO ITANHY">SANTA LUZIA DO ITANHY</option><option value="SAO DOMINGOS">SAO DOMINGOS</option><option value="SIMAO DIAS">SIMAO DIAS</option><option value="TOBIAS BARRETO">TOBIAS BARRETO</option><option value="TOMAR DO GERU">TOMAR DO GERU</option><option value="UMBAUBA">UMBAUBA</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label>Serviço:</label>
+                    <select id="filtroServico">
+                        <option value="">Todos os serviços</option><option value="511602">511602 - VERIFICAÇÃO DE CONSUMO ZERO</option><option value="511603">511603 - VERIFICAÇÃO DE CONSUMO BAIXO</option><option value="511703">511703 - FISCALIZAÇÃO DE LIGAÇÃO DE ÁGUA - INATIVA</option><option value="511706">511706 - FISCALIZAÇÃO DE LIGAÇÃO DE ÁGUA - DENÚNCIA LOG</option><option value="511711">511711 - RETIRADA DE BY PASS</option><option value="511713">511713 - AUTO DE INFRAÇÃO</option><option value="511714">511714 - FISCALIZAÇÃO DE LIGAÇÃO DE ÁGUA - SUSPENSA CAVALETE</option><option value="511719">511719 - FISCALIZAÇÃO DE LIGAÇÃO DE ÁGUA - AUTODENÚNCIA</option><option value="511908">511908 - CORREÇÃO DE HIDRÔMETRO INVERTIDO</option><option value="511960">511960 - SUBSTITUIÇAO DE HIDRÔMETRO - FURTO - COM QUEIXA</option><option value="511961">511961 - SUBSTITUIÇAO DE HIDRÔMETRO - FURTO - SEM QUEIXA</option><option value="611702">611702 - SONDAGEM NO RAMAL DE ÁGUA - SUSPEITA DE IRREGULARIDADE</option><option value="612204">612204 - REMANEJAMENTO DE RAMAL DE ÁGUA</option><option value="612512">612512 - REMANEJAMENTO DE CAVALETE</option><option value="612704">612704 - PADRONIZAÇÃO DE CAVALETE</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label>Situação:</label>
+                    <select id="filtroSituacao">
+                        <option value="">Todas as situações</option>
+                        <option value="PENDENTE">Pendente</option>
+                        <option value="PROGRAMADO">Programado</option>
+                        <option value="POSTERGADA">Postergada</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label>Motivo Não Execução:</label>
+                    <select id="filtroMotivo">
+                        <option value="">Todos os motivos</option>
+                        <option value="Endereço não localizado">Endereço não localizado</option><option value="Falta de Material">Falta de Material</option><option value="Hidrômetro enterrado">Hidrômetro enterrado</option><option value="Inexistência de Rede - Postergar">Inexistência de Rede - Postergar</option><option value="Necessita preparar base asfáltica">Necessita preparar base asfáltica</option><option value="Portão fechado">Portão fechado</option><option value="Postergar - Necessita Escavação">Postergar - Necessita Escavação</option><option value="Responsável não estava no local">Responsável não estava no local</option><option value="Sem abastecimento no momento">Sem abastecimento no momento</option><option value="Sem acesso ao hidrômetro - Postergar">Sem acesso ao hidrômetro - Postergar</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label>Buscar (OS/Matrícula):</label>
+                    <input type="text" id="buscaInput" class="busca-input" placeholder="Digite OS ou Matrícula">
+                </div>
+            </div>
+
+            <div class="buttons">
+                <button class="btn btn-primary" onclick="exportarExcel()">
+                    Exportar Excel
+                </button>
+                <button class="btn btn-secondary" onclick="mostrarCidades()">
+                    Serviços por Cidade (22)
+                </button>
+                <button class="btn btn-locais" onclick="gerenciarPastas()">
+                    🗂️ Gerenciar Pastas
+                </button>
+            </div>
+        </div>
+
+        <div class="table-container">
+            <table id="tabelaOS">
+                <thead>
+                    <tr>
+                        <th width="70">Ações</th>
+                        <th>OS</th>
+                        <th>Cidade</th>
+                        <th>Matrícula</th>
+                        <th width="100">Serviço</th>
+                        <th width="120">Situação</th>
+                        <th width="250">Motivo de Não Execução</th>
+                        <th width="80">Dias</th>
+                        <th width="120">Status</th>
+                    </tr>
+                </thead>
+                <tbody id="osTableBody">
+                    <!-- As linhas de OS serão inseridas aqui via JavaScript -->
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Modal para criar pasta -->
+        <div id="modalCriarPasta" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">Criar Nova Pasta</div>
+                <input type="text" id="nomePastaInput" class="modal-input" placeholder="Digite o nome da pasta">
+                <div class="modal-buttons">
+                    <button class="btn-modal btn-cancelar" onclick="fecharModalCriarPasta()">Cancelar</button>
+                    <button class="btn-modal btn-confirmar" onclick="criarPasta()">Criar</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal para mover OS -->
+        <div id="modalMoverOS" class="modal">
+            <div class="modal-content large">
+                <div class="modal-header">Mover OS para Pasta</div>
+                <div class="modal-body" id="modalMoverOSBody">
+                    <p>Selecione a pasta de destino:</p>
+                    <div id="pastasDestino"></div>
+                </div>
+                <div class="modal-buttons">
+                    <button class="btn-modal btn-cancelar" onclick="fecharModalMoverOS()">Cancelar</button>
+                    <button class="btn-modal btn-confirmar" onclick="confirmarMoverOS()">Mover</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Dados iniciais (simulando banco de dados)
+        let pastas = {
+            '': {
+                nome: 'Raiz',
+                filhos: ['pasta-1', 'pasta-2'],
+                os: []
+            },
+            'pasta-1': {
+                nome: 'Pendentes Alta Prioridade',
+                filhos: [],
+                os: [],
+                pai: ''
+            },
+            'pasta-2': {
+                nome: 'Postergadas',
+                filhos: ['pasta-2-1'],
+                os: [],
+                pai: ''
+            },
+            'pasta-2-1': {
+                nome: 'Sem Material',
+                filhos: [],
+                os: [],
+                pai: 'pasta-2'
+            }
+        };
+
+        let pastaAtual = '';
+        let osSelecionadaParaMover = '';
+
+        // Dados de exemplo para OSs
+        const osData = [
+            // ... (seus dados de OS aqui - mantive apenas algumas para exemplo)
+            {os: "201708", cidade: "ITABAIANA", matricula: "3496317-0", servico: "511602", situacao: "PENDENTE", motivo: "", dias: 186, status: "atrasado", servicoDescricao: "VERIFICAÇÃO DE CONSUMO ZERO"},
+            {os: "208761", cidade: "ITABAIANA", matricula: "4646258-9", servico: "511602", situacao: "PENDENTE", motivo: "", dias: 185, status: "atrasado", servicoDescricao: "VERIFICAÇÃO DE CONSUMO ZERO"},
+            {os: "208840", cidade: "ITABAIANA", matricula: "7944705-8", servico: "511602", situacao: "PENDENTE", motivo: "", dias: 185, status: "atrasado", servicoDescricao: "VERIFICAÇÃO DE CONSUMO ZERO"},
+            {os: "302161", cidade: "ESTANCIA", matricula: "8570800-3", servico: "511908", situacao: "POSTERGADA", motivo: "Endereço não localizado", dias: 165, status: "atrasado", servicoDescricao: "CORREÇÃO DE HIDRÔMETRO INVERTIDO"}
+        ];
+
+        // Inicialização
+        document.addEventListener('DOMContentLoaded', function() {
+            carregarPastas();
+            carregarOSs();
+            aplicarFiltros();
+        });
+
+        // Funções de navegação de pastas
+        function navegarPara(idPasta) {
+            pastaAtual = idPasta;
+            carregarPastas();
+            atualizarBreadcrumb();
+        }
+
+        function carregarPastas() {
+            const pastasList = document.getElementById('pastasList');
+            pastasList.innerHTML = '';
+            
+            const pasta = pastas[pastaAtual];
+            
+            if (pasta.filhos.length === 0) {
+                pastasList.innerHTML = '<div class="pasta-item sem-pastas">Nenhuma pasta nesta localização</div>';
+                return;
+            }
+            
+            pasta.filhos.forEach(idFilho => {
+                const filho = pastas[idFilho];
+                const qtdOS = filho.os.length;
+                
+                const pastaItem = document.createElement('div');
+                pastaItem.className = 'pasta-item';
+                pastaItem.onclick = () => navegarPara(idFilho);
+                
+                pastaItem.innerHTML = `
+                    <div class="pasta-icon">📁</div>
+                    <div class="pasta-info">
+                        <div class="pasta-nome">${filho.nome}</div>
+                        <div class="pasta-qtd">${qtdOS} OS(s)</div>
+                    </div>
+                `;
+                
+                pastasList.appendChild(pastaItem);
+            });
+        }
+
+        function atualizarBreadcrumb() {
+            const breadcrumb = document.getElementById('breadcrumb');
+            breadcrumb.innerHTML = '';
+            
+            // Sempre mostra a raiz primeiro
+            const raizItem = document.createElement('span');
+            raizItem.className = 'breadcrumb-item' + (pastaAtual === '' ? ' ativo' : '');
+            raizItem.onclick = () => navegarPara('');
+            raizItem.textContent = '🏠 Raiz';
+            breadcrumb.appendChild(raizItem);
+            
+            // Se não estiver na raiz, mostra o caminho
+            if (pastaAtual !== '') {
+                const caminho = obterCaminhoPasta(pastaAtual);
+                
+                caminho.forEach((idPasta, index) => {
+                    const separador = document.createElement('span');
+                    separador.className = 'breadcrumb-separator';
+                    separador.textContent = ' › ';
+                    breadcrumb.appendChild(separador);
+                    
+                    const item = document.createElement('span');
+                    item.className = 'breadcrumb-item' + (idPasta === pastaAtual ? ' ativo' : '');
+                    item.onclick = () => navegarPara(idPasta);
+                    item.textContent = pastas[idPasta].nome;
+                    breadcrumb.appendChild(item);
+                });
+            }
+        }
+
+        function obterCaminhoPasta(idPasta) {
+            const caminho = [];
+            let atual = idPasta;
+            
+            while (atual && atual !== '') {
+                caminho.unshift(atual);
+                atual = pastas[atual].pai;
+            }
+            
+            return caminho;
+        }
+
+        // Funções de modal
+        function abrirModalCriarPasta() {
+            document.getElementById('modalCriarPasta').style.display = 'flex';
+            document.getElementById('nomePastaInput').focus();
+        }
+
+        function fecharModalCriarPasta() {
+            document.getElementById('modalCriarPasta').style.display = 'none';
+            document.getElementById('nomePastaInput').value = '';
+        }
+
+        function criarPasta() {
+            const nome = document.getElementById('nomePastaInput').value.trim();
+            
+            if (!nome) {
+                alert('Digite um nome para a pasta');
+                return;
+            }
+            
+            const id = 'pasta-' + Date.now();
+            pastas[id] = {
+                nome: nome,
+                filhos: [],
+                os: [],
+                pai: pastaAtual
+            };
+            
+            pastas[pastaAtual].filhos.push(id);
+            
+            fecharModalCriarPasta();
+            carregarPastas();
+        }
+
+        // Funções de OS
+        function carregarOSs() {
+            const tableBody = document.getElementById('osTableBody');
+            tableBody.innerHTML = '';
+            
+            osData.forEach(os => {
+                const situacaoClass = os.situacao.toLowerCase();
+                const statusClass = 'status-' + os.status;
+                
+                const row = document.createElement('tr');
+                row.setAttribute('data-status', os.status);
+                row.setAttribute('data-cidade', os.cidade);
+                row.setAttribute('data-os', os.os);
+                row.setAttribute('data-servico', os.servico);
+                row.setAttribute('data-situacao', os.situacao);
+                row.setAttribute('data-motivo', os.motivo);
+                
+                row.innerHTML = `
+                    <td>
+                        <input type="checkbox" class="chk" data-os="${os.os}">
+                        <button class="btn-detalhes" data-os="${os.os}" onclick="toggleDetalhesOS('${os.os}')">
+                            ▼
+                        </button>
+                    </td>
+                    <td>${os.os}</td>
+                    <td>${os.cidade}</td>
+                    <td>${os.matricula}</td>
+                    <td title="${os.servicoDescricao}">${os.servico}</td>
+                    <td class="situacao-${situacaoClass}">${os.situacao}</td>
+                    <td class="motivo-cell" title="${os.motivo}">${os.motivo}</td>
+                    <td>${os.dias}</td>
+                    <td class="${statusClass}">${os.status}</td>
+                `;
+                
+                tableBody.appendChild(row);
+                
+                // Adicionar linha de detalhes
+                const detalhesRow = document.createElement('tr');
+                detalhesRow.className = 'detalhes-os';
+                detalhesRow.id = `detalhes-${os.os}`;
+                detalhesRow.style.display = 'none';
+                
+                detalhesRow.innerHTML = `
+                    <td colspan="9" style="background: #f8f9fa; padding: 15px;">
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                            <div>
+                                <h4 style="margin: 0 0 8px 0; color: #2c3e50;">Parecer Não Execução</h4>
+                                <div style="background: white; padding: 10px; border-radius: 4px; border: 1px solid #ddd; min-height: 60px;">
+                                    ${os.motivo || 'Não informado'}
+                                </div>
+                            </div>
+                            <div>
+                                <h4 style="margin: 0 0 8px 0; color: #2c3e50;">Parecer Solicitante</h4>
+                                <div style="background: white; padding: 10px; border-radius: 4px; border: 1px solid #ddd; min-height: 60px;">
+                                    Verificar situação da OS
+                                </div>
+                            </div>
+                        </div>
+                        <div style="margin-top: 15px; text-align: right;">
+                            <button class="btn btn-mover" data-os="${os.os}" onclick="abrirModalMoverOS('${os.os}')">
+                                🚚 Mover OS
+                            </button>
+                        </div>
+                    </td>
+                `;
+                
+                tableBody.appendChild(detalhesRow);
+            });
+        }
+
+        function toggleDetalhesOS(os) {
+            const detalhes = document.getElementById(`detalhes-${os}`);
+            const botao = document.querySelector(`.btn-detalhes[data-os="${os}"]`);
+            
+            if (detalhes.style.display === 'none') {
+                detalhes.style.display = 'table-row';
+                botao.classList.add('ativo');
+                botao.innerHTML = '▲';
+            } else {
+                detalhes.style.display = 'none';
+                botao.classList.remove('ativo');
+                botao.innerHTML = '▼';
+            }
+        }
+
+        function abrirModalMoverOS(os) {
+            osSelecionadaParaMover = os;
+            const modalBody = document.getElementById('pastasDestino');
+            modalBody.innerHTML = '';
+            
+            // Listar todas as pastas exceto a atual
+            Object.keys(pastas).forEach(idPasta => {
+                if (idPasta !== pastaAtual) {
+                    const pasta = pastas[idPasta];
+                    const div = document.createElement('div');
+                    div.className = 'pasta-item';
+                    div.onclick = () => selecionarPastaDestino(idPasta);
+                    div.innerHTML = `
+                        <div class="pasta-icon">📁</div>
+                        <div class="pasta-info">
+                            <div class="pasta-nome">${pasta.nome}</div>
+                            <div class="pasta-qtd">${pasta.os.length} OS(s)</div>
+                        </div>
+                    `;
+                    modalBody.appendChild(div);
+                }
+            });
+            
+            document.getElementById('modalMoverOS').style.display = 'flex';
+        }
+
+        function selecionarPastaDestino(idPasta) {
+            // Remover seleção anterior
+            document.querySelectorAll('#pastasDestino .pasta-item').forEach(item => {
+                item.style.background = '';
+            });
+            
+            // Selecionar nova pasta
+            event.currentTarget.style.background = '#e3f2fd';
+            osSelecionadaParaMover = idPasta;
+        }
+
+        function confirmarMoverOS() {
+            if (!osSelecionadaParaMover) {
+                alert('Selecione uma pasta de destino');
+                return;
+            }
+            
+            // Aqui você implementaria a lógica real de mover a OS
+            alert(`OS movida para a pasta: ${pastas[osSelecionadaParaMover].nome}`);
+            fecharModalMoverOS();
+        }
+
+        function fecharModalMoverOS() {
+            document.getElementById('modalMoverOS').style.display = 'none';
+            osSelecionadaParaMover = '';
+        }
+
+        // Funções de filtro
+        function aplicarFiltros() {
+            const filtroStatus = document.getElementById('filtroStatus').value;
+            const filtroCidade = document.getElementById('filtroCidade').value;
+            const filtroServico = document.getElementById('filtroServico').value;
+            const filtroSituacao = document.getElementById('filtroSituacao').value;
+            const filtroMotivo = document.getElementById('filtroMotivo').value;
+            const busca = document.getElementById('buscaInput').value.toLowerCase();
+            
+            const linhas = document.querySelectorAll('#osTableBody > tr:not(.detalhes-os)');
+            
+            linhas.forEach(linha => {
+                let mostrar = true;
+                
+                if (filtroStatus && linha.getAttribute('data-status') !== filtroStatus) {
+                    mostrar = false;
+                }
+                
+                if (filtroCidade && linha.getAttribute('data-cidade') !== filtroCidade) {
+                    mostrar = false;
+                }
+                
+                if (filtroServico && linha.getAttribute('data-servico') !== filtroServico) {
+                    mostrar = false;
+                }
+                
+                if (filtroSituacao && linha.getAttribute('data-situacao') !== filtroSituacao) {
+                    mostrar = false;
+                }
+                
+                if (filtroMotivo && linha.getAttribute('data-motivo') !== filtroMotivo) {
+                    mostrar = false;
+                }
+                
+                if (busca) {
+                    const os = linha.getAttribute('data-os');
+                    const matricula = linha.querySelector('td:nth-child(4)').textContent;
+                    if (!os.includes(busca) && !matricula.toLowerCase().includes(busca)) {
+                        mostrar = false;
+                    }
+                }
+                
+                linha.style.display = mostrar ? '' : 'none';
+                
+                // Esconder detalhes se a linha principal estiver escondida
+                const detalhes = document.getElementById(`detalhes-${linha.getAttribute('data-os')}`);
+                if (detalhes) {
+                    detalhes.style.display = mostrar && detalhes.style.display === 'table-row' ? 'table-row' : 'none';
+                }
+            });
+        }
+
+        // Adicionar eventos aos filtros
+        document.getElementById('filtroStatus').addEventListener('change', aplicarFiltros);
+        document.getElementById('filtroCidade').addEventListener('change', aplicarFiltros);
+        document.getElementById('filtroServico').addEventListener('change', aplicarFiltros);
+        document.getElementById('filtroSituacao').addEventListener('change', aplicarFiltros);
+        document.getElementById('filtroMotivo').addEventListener('change', aplicarFiltros);
+        document.getElementById('buscaInput').addEventListener('input', aplicarFiltros);
+
+        // Funções dos botões
+        function filtrarPorMotivo(motivo) {
+            document.getElementById('filtroMotivo').value = motivo;
+            aplicarFiltros();
+            
+            // Destacar o motivo selecionado
+            document.querySelectorAll('.motivo-card').forEach(card => {
+                card.classList.remove('ativo');
+            });
+            event.currentTarget.classList.add('ativo');
+        }
+
+        function filtrarTodosMotivos() {
+            document.getElementById('filtroMotivo').value = '';
+            aplicarFiltros();
+            
+            // Remover destaque dos motivos
+            document.querySelectorAll('.motivo-card').forEach(card => {
+                card.classList.remove('ativo');
+            });
+        }
+
+        function filtrarPorServico(servico) {
+            document.getElementById('filtroServico').value = servico;
+            aplicarFiltros();
+            
+            // Destacar o serviço selecionado
+            document.querySelectorAll('.servico-card').forEach(card => {
+                card.classList.remove('ativo');
+            });
+            event.currentTarget.classList.add('ativo');
+        }
+
+        function filtrarTodosServicos() {
+            document.getElementById('filtroServico').value = '';
+            aplicarFiltros();
+            
+            // Remover destaque dos serviços
+            document.querySelectorAll('.servico-card').forEach(card => {
+                card.classList.remove('ativo');
+            });
+        }
+
+        function exportarExcel() {
+            const tabela = document.getElementById('tabelaOS');
+            const ws = XLSX.utils.table_to_sheet(tabela);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "OSs");
+            XLSX.writeFile(wb, "dados_os.xlsx");
+        }
+
+        function mostrarCidades() {
+            alert('Funcionalidade: Mostrar serviços por cidade');
+        }
+
+        function gerenciarPastas() {
+            alert('Funcionalidade: Gerenciar pastas');
+        }
+
+        function mostrarServicosModal() {
+            alert('Funcionalidade: Detalhes dos serviços');
+        }
+
+        function mostrarModalMotivos() {
+            alert('Funcionalidade: Motivos de não execução');
+        }
+    </script>
+</body>
+</html>
